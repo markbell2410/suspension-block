@@ -1,0 +1,52 @@
+//@version=5
+indicator("Suspension Block (Full Gap)", overlay=true, shorttitle="Susp Block Full")
+
+// --- Settings ---
+grp_display = "Display Settings"
+show_bullish = input.bool(true, "Show Bullish Blocks", group=grp_display)
+show_bearish = input.bool(true, "Show Bearish Blocks", group=grp_display)
+extend_box   = input.int(10, "Box Extension Length", group=grp_display)
+
+grp_color    = "Colors"
+color_bull   = input.color(color.new(color.green, 90), "Bullish Color", group=grp_color)
+color_bear   = input.color(color.new(color.red, 90), "Bearish Color", group=grp_color)
+border_bull  = input.color(color.green, "Bullish Border", group=grp_color)
+border_bear  = input.color(color.red, "Bearish Border", group=grp_color)
+
+grp_label    = "Labels"
+show_labels  = input.bool(true, "Show Labels", group=grp_label)
+text_bull    = input.string("+ Susp Block", "Bullish Label Text", group=grp_label)
+text_bear    = input.string("- Susp Block", "Bearish Label Text", group=grp_label)
+
+// --- Logic: Body Gaps ---
+
+body_top(i) => math.max(open[i], close[i])
+body_bot(i) => math.min(open[i], close[i])
+
+// Bullish Block Logic (Gap Up)
+bullish_suspension = body_bot(1) > body_top(2) and body_bot(0) > body_top(1)
+
+// Bearish Block Logic (Gap Down)
+bearish_suspension = body_top(1) < body_bot(2) and body_top(0) < body_bot(1)
+
+// --- Drawing ---
+
+// Determine text to display (or empty string if disabled)
+lbl_bull = show_labels ? text_bull : ""
+lbl_bear = show_labels ? text_bear : ""
+
+if show_bullish and bullish_suspension
+    // Box covers from Previous Body Top to Current Body Bottom (The Full Gap)
+    box.new(left=bar_index[1], top=body_bot(0), right=bar_index + extend_box, bottom=body_top(2), 
+             bgcolor=color_bull, border_color=border_bull, 
+             text=lbl_bull, text_color=border_bull, text_size=size.small)
+
+if show_bearish and bearish_suspension
+    // Box covers from Previous Body Bottom to Current Body Top (The Full Gap)
+    box.new(left=bar_index[1], top=body_bot(2), right=bar_index + extend_box, bottom=body_top(0), 
+             bgcolor=color_bear, border_color=border_bear, 
+             text=lbl_bear, text_color=border_bear, text_size=size.small)
+
+// --- Alerts ---
+alertcondition(bullish_suspension, title="Bullish Suspension", message="Bullish Suspension Block Detected")
+alertcondition(bearish_suspension, title="Bearish Suspension", message="Bearish Suspension Block Detected")
